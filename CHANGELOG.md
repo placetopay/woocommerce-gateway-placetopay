@@ -1,6 +1,13 @@
 ## Changelog
 
 [Unreleased]
+- Support WooCommerce High-Performance Order Storage (HPOS), keeping the payment meta of previous versions.
+- Save the internal reference of the approved payment as the order transaction id.
+- Fix the block checkout compatibility declaration and the logs in production.
+- Process in the cron only the pending orders of each white label gateway.
+- Remove the amount validation of the payment result.
+- Show one row per authorization code of partial payments in my account orders.
+- Split the gateway class into services.
 
 ## [3.2.7] - 2026-10-07
 - Support host in cron process pending orders.
