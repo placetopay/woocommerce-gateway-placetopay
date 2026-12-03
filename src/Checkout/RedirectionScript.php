@@ -28,7 +28,6 @@ class RedirectionScript
         $useLightbox = $this->settings->useLightbox();
         $handle = CountryConfig::CLIENT_ID . ($useLightbox ? '-lightbox' : '-redirection');
 
-        // The receipt hook can run more than once per request, the script must be added only once.
         if (wp_script_is($handle, 'enqueued')) {
             return;
         }

@@ -45,6 +45,12 @@ Orders must only be accessed with the order CRUD (`wc_get_order()`, `$order->get
 `$order->update_meta_data()`, `$order->save()`), never with `get_post_meta()`/`update_post_meta()`,
 so the plugin works with HPOS and with the posts storage.
 
+Changes to the payment flow are verified end to end in a local store with `tests/e2e/verify.sh`, see
+[VERIFICATION.md](VERIFICATION.md).
+
+The WooCommerce functions and hooks with non-obvious behavior used by the plugin (for example the
+stock functions) are described in [WOOCOMMERCE_FUNCTIONS.md](WOOCOMMERCE_FUNCTIONS.md).
+
 ### Useful file paths
 Log for the plugin in development or testing environment
 > wp-content/uploads/wc-logs/PlacetoPay-xxx.log
