@@ -6,10 +6,12 @@ For more information about the component and the functionalities it offers, visi
 
 ## Prerequisites
 
-- `wordpress` >= 4.4.1 _recommended: >= 6.0.1_
-- `woocommerce` >= 2.6.0 _recommended: >= 6.7.0_
-- `php` >= 5.6 _recommended: >= 7.4_
+- `wordpress` >= 6.5
+- `woocommerce` >= 9.3
+- `php` >= 8.1 _recommended: >= 8.3_
 - `ext-soap`
+
+Stores running PHP 7.4 or 8.0 can use the 3.x versions of the plugin, the last ones that support them.
 
 ## Compatibility Version
 
@@ -32,6 +34,7 @@ For more information about the component and the functionalities it offers, visi
 | 5.8.x     | 6.6.x           | >=7.2       | >=2.18.x | `@deprecated`  |
 | 5.9.x     | ~6.6.x          | >=7.4       | >=2.19.x | `@manteined`   |
 | 6.0.x     | ~6.6.x          | >=7.4       | >=2.19.x | `@manteined`   |
+| >=6.5     | >=9.3           | >=8.1       | >=4.0.x  | `@manteined`   |
 
 ## Installation in Production
 

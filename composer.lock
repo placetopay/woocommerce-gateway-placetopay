@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cd5057b8cc9d734d82d7fc5741bf848e",
+    "content-hash": "ec1c41270a870fff6943d095024112dc",
     "packages": [
         {
             "name": "alejociro/redirection",
@@ -1007,7 +1007,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": "^7.4"
+        "php": "^8.1"
     },
     "platform-dev": {},
     "plugin-api-version": "2.9.0"
