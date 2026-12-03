@@ -929,6 +929,8 @@ cleanup_build_files() {
     rm -rf "$work_dir/temp_builds"
     rm -rf "$work_dir/config"*
     rm -rf "$work_dir"/*.sh
+    rm -rf "$work_dir/tests"
+    rm -rf "$work_dir/.claude"
 
     # Limpiar archivos de desarrollo adicionales
     rm -Rf "$work_dir/.phpactor.json"
@@ -1056,6 +1058,8 @@ create_white_label_version_with_php() {
         --exclude='/vendor/' \
         --exclude='src/ResolveTranslations.php' \
         --exclude='commands/' \
+        --exclude='/tests/' \
+        --exclude='/.claude/' \
         "$BASE_DIR/" "$work_dir/" 2>/dev/null || true
 
     # Copiar template de CountryConfig.php
