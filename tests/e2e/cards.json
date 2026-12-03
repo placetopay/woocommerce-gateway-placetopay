@@ -1,0 +1,5 @@
+{
+    "approved": {"number": "4111111111111111", "expiration": "12/29", "cvv": "123"},
+    "rejected": {"number": "4716375184092180", "expiration": "12/29", "cvv": "123"},
+    "pending": {"number": "5180300000000047", "expiration": "12/29", "cvv": "123"}
+}

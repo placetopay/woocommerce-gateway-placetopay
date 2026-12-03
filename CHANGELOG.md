@@ -2,6 +2,14 @@
 
 [Unreleased]
 
+- Require PHP 8.1, WordPress 6.5 and WooCommerce 9.3. Stores on PHP 7.4 or 8.0 can keep using the 3.x versions.
+- Reduce the stock when the payment is approved, keep the order pending and the cart while the buyer pays.
+- Set on hold only the payments waiting for confirmation, and rejected payments as failed so the buyer can try again from the checkout.
+- Query the payment session before WooCommerce cancels an unpaid order.
+- Count only the orders of this gateway in the "allow pending orders" setting.
+- Keep the payment method of the order while the buyer pays, even with a saved card of another gateway.
+- Send the buyer straight to the payment service when the lightbox is not used.
+
 ## [3.2.8] - 2026-12-01
 - Support WooCommerce High-Performance Order Storage (HPOS), keeping the payment meta of previous versions.
 - Save the internal reference of the approved payment as the order transaction id.

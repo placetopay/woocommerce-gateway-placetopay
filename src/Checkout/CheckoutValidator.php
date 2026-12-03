@@ -25,10 +25,16 @@ class CheckoutValidator
      */
     private $orders;
 
-    public function __construct(GatewaySettings $settings, OrderRepository $orders)
+    /**
+     * @var string
+     */
+    private $paymentMethod;
+
+    public function __construct(GatewaySettings $settings, OrderRepository $orders, string $paymentMethod)
     {
         $this->settings = $settings;
         $this->orders = $orders;
+        $this->paymentMethod = $paymentMethod;
     }
 
     public function validateCheckoutRequest(array $request, float $cartTotal): bool
@@ -62,9 +68,7 @@ class CheckoutValidator
     {
         $errors = [];
 
-        if (!$this->settings->allowPendingOrders()
-            && $this->orders->findPendingByCustomer($order->get_customer_id(), 1) !== []
-        ) {
+        if (!$this->settings->allowPendingOrders() && $this->findLastPendingOrder($order->get_customer_id()) !== null) {
             $errors[] = $this->pendingOrderMessage();
         }
 
@@ -84,7 +88,7 @@ class CheckoutValidator
 
     public function findLastPendingOrder(int $customerId): ?WC_Order
     {
-        foreach ($this->orders->findPendingByCustomer($customerId, 5) as $order) {
+        foreach ($this->orders->findAwaitingConfirmationByCustomer($customerId, $this->paymentMethod, 5) as $order) {
             if (OrderMeta::hasPendingPayment($order)) {
                 return $order;
             }

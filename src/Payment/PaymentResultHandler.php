@@ -92,7 +92,7 @@ class PaymentResultHandler
                 $this->applyApprovedOrPending($order, $transactionInfo, $status, $currentPaymentStatus);
                 break;
             case Status::ST_REJECTED:
-                $order->update_status('cancelled', __('Payment rejected.', 'woocommerce-gateway-translations'));
+                $this->markAsFailed($order, $transactionInfo);
                 $this->logRejected($order, $transactionInfo, $status);
                 break;
             case Status::ST_FAILED:
@@ -105,9 +105,12 @@ class PaymentResultHandler
                     'status' => $status,
                 ]);
                 break;
+            case Status::ST_PENDING_VALIDATION:
+                $this->markAsAwaitingConfirmation($order);
+                break;
             case Status::ST_ERROR:
             default:
-                $order->update_status('failed', __('Payment rejected.', 'woocommerce-gateway-translations'));
+                $this->markAsFailed($order, $transactionInfo);
                 break;
         }
 
@@ -175,10 +178,14 @@ class PaymentResultHandler
             $order->update_meta_data(OrderMeta::STATUS, Status::ST_APPROVED_PARTIAL);
             $order->update_status('pending', __('Payment pending', 'woocommerce-gateway-translations') . ': ' . $status);
 
+            wc_maybe_reduce_stock_levels($order->get_id());
+
             return;
         }
 
-        $order->add_order_note(__('Payment pending', 'woocommerce-gateway-translations'));
+        if ($this->hasPaymentInValidation($transactionInfo)) {
+            $this->markAsAwaitingConfirmation($order);
+        }
     }
 
     /**
@@ -203,6 +210,49 @@ class PaymentResultHandler
             'order_id' => $order->get_id(),
             'status' => $status,
         ]);
+    }
+
+    private function markAsAwaitingConfirmation(WC_Order $order): void
+    {
+        if (!$order->has_status(['pending', 'failed'])) {
+            return;
+        }
+
+        $order->update_status('on-hold', sprintf(
+            __('Payment pending confirmation from %s.', 'woocommerce-gateway-translations'),
+            $this->settings->client()
+        ));
+    }
+
+    private function markAsFailed(WC_Order $order, RedirectInformation $transactionInfo): void
+    {
+        if ($order->is_paid()) {
+            return;
+        }
+
+        $reason = $this->rejectionReason($transactionInfo);
+
+        $order->update_status('failed', __('Payment rejected.', 'woocommerce-gateway-translations') . ($reason ? ' ' . $reason : ''));
+
+        wc_maybe_increase_stock_levels($order->get_id());
+    }
+
+    private function hasPaymentInValidation(RedirectInformation $transactionInfo): bool
+    {
+        foreach ($transactionInfo->payment() ?? [] as $transaction) {
+            if (in_array($transaction->status()->status(), [Status::ST_PENDING, Status::ST_PENDING_VALIDATION], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function rejectionReason(RedirectInformation $transactionInfo): string
+    {
+        $firstPayment = $transactionInfo->payment()[0] ?? null;
+
+        return (string) ($firstPayment ? $firstPayment->status()->message() : $transactionInfo->status()->message());
     }
 
     private function markAsRefunded(WC_Order $order): void

@@ -38,7 +38,7 @@ class OrderRepository
     /**
      * @return WC_Order[]
      */
-    public function findPendingByCustomer(int $customerId, int $limit): array
+    public function findAwaitingConfirmationByCustomer(int $customerId, string $paymentMethod, int $limit): array
     {
         if (!$customerId) {
             return [];
@@ -46,7 +46,8 @@ class OrderRepository
 
         return wc_get_orders([
             'customer_id' => $customerId,
-            'status' => self::PENDING_STATUSES,
+            'payment_method' => $paymentMethod,
+            'status' => ['wc-on-hold'],
             'limit' => $limit,
             'orderby' => 'date',
             'order' => 'DESC',

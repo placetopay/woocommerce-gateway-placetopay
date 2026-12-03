@@ -33,6 +33,7 @@ WooCommerce entry points, the work is done by the services:
 | `src/GatewaySettings.php` | Resolved gateway configuration used by the services |
 | `src/Order/OrderMeta.php` | Payment meta keys and HPOS-safe reads (fallback to meta written by versions <= 3.2.x) |
 | `src/Order/OrderRepository.php` | Order queries through `wc_get_order` / `wc_get_orders` |
+| `src/Order/UnpaidOrderGuard.php` | Queries the session before WooCommerce cancels an unpaid order |
 | `src/Checkout/CheckoutValidator.php` | Buyer data, amount limits and pending orders validation |
 | `src/Checkout/RedirectionScript.php` | Redirection or lightbox script on the order pay page |
 | `src/Payment/PaymentRequestFactory.php` | Session request of an order (buyer, amount, taxes, discounts) |
@@ -43,6 +44,12 @@ WooCommerce entry points, the work is done by the services:
 Orders must only be accessed with the order CRUD (`wc_get_order()`, `$order->get_meta()`,
 `$order->update_meta_data()`, `$order->save()`), never with `get_post_meta()`/`update_post_meta()`,
 so the plugin works with HPOS and with the posts storage.
+
+Changes to the payment flow are verified end to end in a local store with `tests/e2e/verify.sh`, see
+[VERIFICATION.md](VERIFICATION.md).
+
+The WooCommerce functions and hooks with non-obvious behavior used by the plugin (for example the
+stock functions) are described in [WOOCOMMERCE_FUNCTIONS.md](WOOCOMMERCE_FUNCTIONS.md).
 
 ### Useful file paths
 Log for the plugin in development or testing environment

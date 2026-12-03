@@ -8,6 +8,10 @@
  * Author URI: https://www.evertecinc.com/pasarela-de-pagos-e-commerce/
  * Developer: CLIENTNAME
  * Version: PLUGINVERSION
+ * Requires at least: 6.5
+ * Requires PHP: 8.1
+ * WC requires at least: 9.3
+ * WC tested up to: 11.2
  *
  * @package \CLIENTNAMESPACE\PaymentMethod\WC_Gateway_CLIENTCLASSNAME
  *

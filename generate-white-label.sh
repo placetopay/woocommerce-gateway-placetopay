@@ -19,8 +19,8 @@ OUTPUT_DIR="${BASE_DIR}/builds"
 CONFIG_FILE="${BASE_DIR}/config/clients.php"
 
 # Versiones de PHP para generar
-PHP_VERSIONS=("7.4" "8.0")
-PHP_VERSION_LABELS=("php-7.4.x" "php-8.x")
+PHP_VERSIONS=("8.1")
+PHP_VERSION_LABELS=("php-8.x")
 
 # Funciones para imprimir con colores
 print_status() {
@@ -929,6 +929,8 @@ cleanup_build_files() {
     rm -rf "$work_dir/temp_builds"
     rm -rf "$work_dir/config"*
     rm -rf "$work_dir"/*.sh
+    rm -rf "$work_dir/tests"
+    rm -rf "$work_dir/.claude"
 
     # Limpiar archivos de desarrollo adicionales
     rm -Rf "$work_dir/.phpactor.json"
@@ -1056,6 +1058,8 @@ create_white_label_version_with_php() {
         --exclude='/vendor/' \
         --exclude='src/ResolveTranslations.php' \
         --exclude='commands/' \
+        --exclude='/tests/' \
+        --exclude='/.claude/' \
         "$BASE_DIR/" "$work_dir/" 2>/dev/null || true
 
     # Copiar template de CountryConfig.php
