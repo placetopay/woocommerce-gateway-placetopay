@@ -1,6 +1,21 @@
 ## Changelog
 
-[Unreleased]
+[Unreleased] - Stock model and PHP 8.1
+- Require PHP 8.1, WordPress 6.5 and WooCommerce 9.3. Stores on PHP 7.4 or 8.0 can keep using the 3.x versions.
+- Reduce the stock when the payment is approved instead of when the payment session is created. While the buyer pays, WooCommerce holds the stock for the time set in "Hold stock".
+- Keep the cart while the buyer pays, WooCommerce empties it when the payment is approved.
+- Keep the order pending while the buyer pays and set it on hold only when the payment is waiting for confirmation (PSE, cash), so buyers no longer get the "order on hold" email just by going to pay.
+- Set rejected payments as failed instead of cancelled, with the rejection reason in the order notes, and send the buyer back to the checkout to try again.
+- Reduce the stock with the first approved payment of a partial payment.
+- Query the payment session before WooCommerce cancels an unpaid order, so orders that can still be paid are not cancelled.
+- Count only the orders of this gateway waiting for payment confirmation in the "allow pending orders" setting.
+- Stop adding a "Payment pending" note on every cron run.
+- Show the rejection message in the checkout block when the buyer comes back from a rejected or cancelled payment.
+- Keep the payment method of the order while the buyer pays: WooCommerce replaced it with the default saved card of the buyer when the cart or the checkout was refreshed.
+- Empty the cart after the payment also when the buyer is sent back to a page other than the order received page.
+- Send the buyer straight to the payment service when the lightbox is not used, without going through the order pay page.
+
+[Unreleased] - HPOS
 - Support WooCommerce High-Performance Order Storage (HPOS): order data is read and written through the order CRUD and the plugin declares `custom_order_tables` compatibility.
 - Read the payment meta written by previous versions in `wp_postmeta` on HPOS stores and move it to the order on the next save.
 - Save the internal reference of the approved payment as the order transaction id.
