@@ -33,6 +33,7 @@ WooCommerce entry points, the work is done by the services:
 | `src/GatewaySettings.php` | Resolved gateway configuration used by the services |
 | `src/Order/OrderMeta.php` | Payment meta keys and HPOS-safe reads (fallback to meta written by versions <= 3.2.x) |
 | `src/Order/OrderRepository.php` | Order queries through `wc_get_order` / `wc_get_orders` |
+| `src/Order/UnpaidOrderGuard.php` | Queries the session before WooCommerce cancels an unpaid order |
 | `src/Checkout/CheckoutValidator.php` | Buyer data, amount limits and pending orders validation |
 | `src/Checkout/RedirectionScript.php` | Redirection or lightbox script on the order pay page |
 | `src/Payment/PaymentRequestFactory.php` | Session request of an order (buyer, amount, taxes, discounts) |

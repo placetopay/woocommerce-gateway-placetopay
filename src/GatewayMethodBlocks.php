@@ -66,7 +66,8 @@ class GatewayMethodBlocks extends AbstractPaymentMethodType
         $js_file = '../block/checkout_' . $client_id . '.js';
         $js_url = plugin_dir_url(__FILE__) . $js_file;
 
-        $script_version = '1.0.0-' . $client_id;
+        // A new version of the file must reach browsers that cached the previous one.
+        $script_version = (string) filemtime(plugin_dir_path(__FILE__) . $js_file);
 
         if (defined('WP_DEBUG') && WP_DEBUG) {
             error_log(sprintf('[Gateway Blocks] Registrando script para %s: handle=%s, url=%s', $client_id, $script_handle, $js_url));
@@ -79,6 +80,7 @@ class GatewayMethodBlocks extends AbstractPaymentMethodType
                 [
                     'wc-blocks-registry',
                     'wc-settings',
+                    'wp-data',
                     'wp-element',
                     'wp-html-entities',
                     'wp-i18n',
@@ -97,6 +99,10 @@ class GatewayMethodBlocks extends AbstractPaymentMethodType
             'description' => $this->gateway->description,
             'image' => $this->gateway->icon,
             'id' => $client_id,
+            'paymentResultParam' => $this->gateway::paymentResultParam(),
+            'paymentResultMessages' => [
+                $this->gateway::PAYMENT_RESULT_REJECTED => $this->gateway::rejectedPaymentMessage(),
+            ],
         ];
 
         if (defined('WP_DEBUG') && WP_DEBUG) {

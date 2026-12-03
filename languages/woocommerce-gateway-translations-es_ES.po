@@ -728,3 +728,9 @@ msgstr "18999 - Reintegro Inmobiliarias"
 
 msgid "0"
 msgstr "No devuelve impuestos"
+
+msgid "Payment pending confirmation from %s."
+msgstr "Pago pendiente de confirmación por parte de %s."
+
+msgid "Your payment was rejected, you can try again with the same or another payment method."
+msgstr "Su pago fue rechazado, puede intentarlo de nuevo con el mismo u otro medio de pago."

@@ -140,6 +140,32 @@
     }
 
     registerThisPaymentMethod();
+    showPaymentResult();
+
+    /**
+     * After a payment that was not completed the buyer comes back to the checkout with the result in the URL
+     * (see GatewayMethod::returnProcess), the checkout block does not show the notices of the session.
+     */
+    function showPaymentResult() {
+        const param = gatewayData.paymentResultParam;
+        const url = new URL(window.location.href);
+        const message = param && gatewayData.paymentResultMessages
+            ? gatewayData.paymentResultMessages[url.searchParams.get(param)]
+            : null;
+
+        if (!message || !window.wp || !window.wp.data) {
+            return;
+        }
+
+        window.wp.data.dispatch('core/notices').createErrorNotice(message, {
+            context: 'wc/checkout',
+            id: gatewayId + '-payment-result',
+        });
+
+        // Reloading the checkout must not show the message again.
+        url.searchParams.delete(param);
+        window.history.replaceState(window.history.state, '', url.toString());
+    }
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', registerThisPaymentMethod);

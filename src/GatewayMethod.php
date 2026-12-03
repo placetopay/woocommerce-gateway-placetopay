@@ -21,6 +21,7 @@ use PlacetoPay\PaymentMethod\Logger\GatewayLogger;
 use PlacetoPay\PaymentMethod\Notification\NotificationHandler;
 use PlacetoPay\PaymentMethod\Order\OrderMeta;
 use PlacetoPay\PaymentMethod\Order\OrderRepository;
+use PlacetoPay\PaymentMethod\Order\UnpaidOrderGuard;
 use PlacetoPay\PaymentMethod\Payment\PaymentNoteFormatter;
 use PlacetoPay\PaymentMethod\Payment\PaymentRequestFactory;
 use PlacetoPay\PaymentMethod\Payment\PaymentResultHandler;
@@ -59,6 +60,11 @@ class GatewayMethod extends WC_Payment_Gateway
     const NOTIFICATION_RETURN_PAGE = 'placetopay_notification_return_page';
 
     const EXPIRATION_TIME_MINUTES_LIMIT = 2880;
+
+    /**
+     * Value of the payment result parameter of the checkout URL when the payment was not completed.
+     */
+    const PAYMENT_RESULT_REJECTED = 'rejected';
 
     const ALLOWED_SIGNATURE_ALGORITHMS = NotificationHandler::ALLOWED_SIGNATURE_ALGORITHMS;
 
@@ -160,7 +166,6 @@ class GatewayMethod extends WC_Payment_Gateway
     {
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, [$this, 'process_admin_options']);
 
-        // The gateway is instantiated several times per request, the payment hooks must run only once.
         if (self::$paymentHooksRegistered) {
             return;
         }
@@ -170,6 +175,9 @@ class GatewayMethod extends WC_Payment_Gateway
         add_action('woocommerce_receipt_' . $this->id, [$this, 'receiptPage']);
         add_action('woocommerce_api_' . $this->getClassName(true), [$this, 'checkResponse']);
         add_action('placetopay_init', [$this, 'successfulRequest']);
+        add_filter('woocommerce_cancel_unpaid_order', [$this, 'cancelUnpaidOrder'], 10, 2);
+        add_action('woocommerce_store_api_cart_update_order_from_request', [$this, 'keepPaymentMethodWhilePaying']);
+        add_action('woocommerce_store_api_checkout_update_order_meta', [$this, 'keepPaymentMethodWhilePaying']);
     }
 
     /**
@@ -252,6 +260,25 @@ class GatewayMethod extends WC_Payment_Gateway
         return $handler->handle($req->get_params());
     }
 
+    /**
+     * Parameter of the checkout URL with the result of a payment that was not completed, one per white label
+     * so the gateways of different clients installed in the same store do not read each other's result.
+     */
+    public static function paymentResultParam(): string
+    {
+        return str_replace('-', '_', CountryConfig::CLIENT_ID) . '_result';
+    }
+
+    public static function rejectedPaymentMessage(): string
+    {
+        return __('Your payment was rejected, you can try again with the same or another payment method.', 'woocommerce-gateway-translations');
+    }
+
+    private static function usesCheckoutBlock(): bool
+    {
+        return function_exists('has_block') && has_block('woocommerce/checkout', wc_get_page_id('checkout'));
+    }
+
     public static function validateVersionSupportBlocks(): bool
     {
         return self::wooCommerceVersionCompare(8.3) &&
@@ -279,7 +306,6 @@ class GatewayMethod extends WC_Payment_Gateway
     public function process_payment($orderId)
     {
         $order = wc_get_order($orderId);
-        $requestId = OrderMeta::get($order, OrderMeta::REQUEST_ID);
         $paymentStatus = OrderMeta::get($order, OrderMeta::STATUS);
 
         if (self::validateVersionSupportBlocks()) {
@@ -316,19 +342,15 @@ class GatewayMethod extends WC_Payment_Gateway
                 $order->update_meta_data(OrderMeta::REQUEST_ID, $response->requestId());
                 $order->update_meta_data(OrderMeta::STATUS, $response->status()->status());
                 $order->update_meta_data(OrderMeta::PROCESS_URL, $processUrl);
+                $order->add_order_note(sprintf(__('Redirecting to %s', 'woocommerce-gateway-translations'), $this->getClient()));
                 $order->save();
 
-                if (!$requestId || !OrderMeta::hasPendingPayment($order)) {
-                    // Reduce stock levels tempory
-                    wc_reduce_stock_levels($order->get_id());
-                }
-
-                // Remove cart
-                WC()->cart->empty_cart();
-
+                // The lightbox opens the payment on the receipt page, with redirection the buyer goes straight to it.
                 return [
                     'result' => 'success',
-                    'redirect' => add_query_arg('redirect-url', $processUrl, $order->get_checkout_payment_url(true))
+                    'redirect' => $this->gatewaySettings->useLightbox()
+                        ? add_query_arg('redirect-url', $processUrl, $order->get_checkout_payment_url(true))
+                        : $response->processUrl(),
                 ];
             }
 
@@ -372,49 +394,10 @@ class GatewayMethod extends WC_Payment_Gateway
      */
     public function receiptPage($orderId): void
     {
-        try {
-            $order = $this->orders->find($orderId);
+        $order = $this->orders->find($orderId);
 
-            if (!$order) {
-                return;
-            }
-
-            $transactionInfo = $this->client()->query((string) OrderMeta::get($order, OrderMeta::REQUEST_ID));
-            $authorizationCodes = array_map(function ($transaction) {
-                return $transaction->authorization();
-            }, $transactionInfo->payment() ?? []);
-
-            // Payment Details
-            if ($authorizationCodes !== []) {
-                $this->logger(
-                    'Authorization codes captured',
-                    'receipt',
-                    'info',
-                    [
-                        'event' => 'payment.authorization_saved',
-                        'order_id' => $orderId,
-                    ]
-                );
-
-                $order->update_meta_data(OrderMeta::AUTHORIZATION, implode(',', $authorizationCodes));
-            }
-
-            // Add information to the order to notify that exit to payment
-            // and invalidates the shopping cart
-            $order->update_status('on-hold', sprintf(__('Redirecting to %s', 'woocommerce-gateway-translations'), $this->getClient()));
-
+        if ($order) {
             $this->enqueueRedirectionScript($order);
-        } catch (Exception $ex) {
-            $this->logger(
-                'Receipt page exception',
-                'receipt',
-                'error',
-                [
-                    'event' => 'payment.authorization_exception',
-                    'order_id' => $orderId,
-                    'message' => $ex->getMessage(),
-                ]
-            );
         }
     }
 
@@ -492,6 +475,20 @@ class GatewayMethod extends WC_Payment_Gateway
             return;
         }
 
+        if ($order->has_status('failed')) {
+            // The checkout block does not show the notices of the session, a notice left there makes the
+            // next order of the buyer fail. The checkout block shows the message from the URL (block/checkout.js).
+            if (!self::usesCheckoutBlock()) {
+                wc_add_notice(self::rejectedPaymentMessage(), 'error');
+            }
+
+            wp_redirect(add_query_arg(self::paymentResultParam(), self::PAYMENT_RESULT_REJECTED, wc_get_checkout_url()));
+
+            exit;
+        }
+
+        $this->clearCartAfterPayment($order);
+
         $redirectUrl = add_query_arg([
             'order_key' => $order->get_order_key(),
             'payment_method' => CountryConfig::CLIENT_ID,
@@ -500,6 +497,31 @@ class GatewayMethod extends WC_Payment_Gateway
         wp_redirect($redirectUrl);
 
         exit;
+    }
+
+    /**
+     * WooCommerce empties the cart only on the order received page (wc_clear_cart_after_payment), the buyer can
+     * be sent to another page (redirect page setting). Same rule: the order of the checkout of the buyer went
+     * through (not pending, failed or cancelled).
+     */
+    private function clearCartAfterPayment(WC_Order $order): void
+    {
+        if (!WC()->session || !WC()->cart || $order->has_status(['pending', 'failed', 'cancelled'])) {
+            return;
+        }
+
+        $checkoutOrderIds = [
+            (int) WC()->session->get('store_api_draft_order', 0),
+            (int) WC()->session->get('order_awaiting_payment', 0),
+        ];
+
+        if (!in_array($order->get_id(), $checkoutOrderIds, true)) {
+            return;
+        }
+
+        if (apply_filters('woocommerce_should_clear_cart_after_payment', true)) {
+            WC()->cart->empty_cart();
+        }
     }
 
     /**
@@ -604,6 +626,41 @@ class GatewayMethod extends WC_Payment_Gateway
     {
         /** @var \WC_Order $order */
         return $order->get_order_number();
+    }
+
+    /**
+     * While the order is placed and paid, it is still the order of the checkout in the session and the cart is
+     * kept: a cart update or a checkout read of the Store API (opening the checkout page) replaces its payment
+     * method with the default one of the buyer, only the id, the title is kept. It can happen while the payment
+     * session is being created, before the order has its request id. The checkout sets the id and the title
+     * together, so an order with the title of this gateway and another id was placed with this gateway.
+     */
+    public function keepPaymentMethodWhilePaying($order): void
+    {
+        if (!$order instanceof WC_Order
+            || $order->get_payment_method() === $this->id
+            || $order->get_payment_method_title() !== $this->get_title()
+        ) {
+            return;
+        }
+
+        $this->logger('Payment method of the order kept while paying', 'checkout', 'info', [
+            'order_id' => $order->get_id(),
+            'replaced_by' => $order->get_payment_method(),
+        ]);
+
+        $order->set_payment_method($this->id);
+        $order->save();
+    }
+
+    public function cancelUnpaidOrder($cancel, $order): bool
+    {
+        if (!$order instanceof WC_Order) {
+            return (bool) $cancel;
+        }
+
+        return (new UnpaidOrderGuard($this->resultHandler(), $this->gatewayLogger, [$this, 'client'], $this->id))
+            ->shouldCancel((bool) $cancel, $order);
     }
 
     public static function processPendingOrders(): void
@@ -909,7 +966,7 @@ class GatewayMethod extends WC_Payment_Gateway
 
     private function checkoutValidator(): CheckoutValidator
     {
-        return new CheckoutValidator($this->gatewaySettings, $this->orders);
+        return new CheckoutValidator($this->gatewaySettings, $this->orders, $this->id);
     }
 
     private function resultHandler(): PaymentResultHandler
