@@ -1,33 +1,23 @@
 ## Changelog
 
-[Unreleased] - Stock model and PHP 8.1
-- Require PHP 8.1, WordPress 6.5 and WooCommerce 9.3. Stores on PHP 7.4 or 8.0 can keep using the 3.x versions.
-- Reduce the stock when the payment is approved instead of when the payment session is created. While the buyer pays, WooCommerce holds the stock for the time set in "Hold stock".
-- Keep the cart while the buyer pays, WooCommerce empties it when the payment is approved.
-- Keep the order pending while the buyer pays and set it on hold only when the payment is waiting for confirmation (PSE, cash), so buyers no longer get the "order on hold" email just by going to pay.
-- Set rejected payments as failed instead of cancelled, with the rejection reason in the order notes, and send the buyer back to the checkout to try again.
-- Reduce the stock with the first approved payment of a partial payment.
-- Query the payment session before WooCommerce cancels an unpaid order, so orders that can still be paid are not cancelled.
-- Count only the orders of this gateway waiting for payment confirmation in the "allow pending orders" setting.
-- Stop adding a "Payment pending" note on every cron run.
-- Show the rejection message in the checkout block when the buyer comes back from a rejected or cancelled payment.
-- Keep the payment method of the order while the buyer pays: WooCommerce replaced it with the default saved card of the buyer when the cart or the checkout was refreshed.
-- Empty the cart after the payment also when the buyer is sent back to a page other than the order received page.
-- Send the buyer straight to the payment service when the lightbox is not used, without going through the order pay page.
+[Unreleased]
 
-[Unreleased] - HPOS
-- Support WooCommerce High-Performance Order Storage (HPOS): order data is read and written through the order CRUD and the plugin declares `custom_order_tables` compatibility.
-- Read the payment meta written by previous versions in `wp_postmeta` on HPOS stores and move it to the order on the next save.
+- Require PHP 8.1, WordPress 6.5 and WooCommerce 9.3. Stores on PHP 7.4 or 8.0 can keep using the 3.x versions.
+- Reduce the stock when the payment is approved, keep the order pending and the cart while the buyer pays.
+- Set on hold only the payments waiting for confirmation, and rejected payments as failed so the buyer can try again from the checkout.
+- Query the payment session before WooCommerce cancels an unpaid order.
+- Count only the orders of this gateway in the "allow pending orders" setting.
+- Keep the payment method of the order while the buyer pays, even with a saved card of another gateway.
+- Send the buyer straight to the payment service when the lightbox is not used.
+
+## [3.2.8] - 2026-12-01
+- Support WooCommerce High-Performance Order Storage (HPOS), keeping the payment meta of previous versions.
 - Save the internal reference of the approved payment as the order transaction id.
-- Fix the block checkout compatibility declaration, it used a wrong plugin file.
-- Log warnings and errors in production, they failed because the logger was only created in test mode.
-- Process in the cron task only the pending orders of this gateway, when several white label plugins are installed each one queried the orders of the others.
-- Register the payment hooks once, the order pay page queried the session once per gateway instance.
-- Remove the amount validation of the payment result, it compared the amount sent in the session request and never stopped the payment.
+- Fix the block checkout compatibility declaration and the logs in production.
+- Process in the cron only the pending orders of each white label gateway.
+- Remove the amount validation of the payment result.
 - Show one row per authorization code of partial payments in my account orders.
-- Validate the classic checkout fields only when this gateway is the selected payment method.
-- Use `wp_add_inline_script` for the redirection script, `wc_enqueue_js` is deprecated since WooCommerce 10.4.
-- Split the gateway class into services: settings, order meta and queries, checkout validation, payment request, payment result, notification and cron.
+- Split the gateway class into services.
 
 ## [3.2.7] - 2026-10-07
 - Support host in cron process pending orders.
