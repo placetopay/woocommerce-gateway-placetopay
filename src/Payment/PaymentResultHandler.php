@@ -194,7 +194,13 @@ class PaymentResultHandler
             return;
         }
 
-        $order->add_order_note($this->notes->approved($order->get_id(), $payment, $status, $totalAmount));
+        $order->add_order_note($this->notes->approved(
+            $order->get_id(),
+            $payment,
+            $status,
+            $totalAmount,
+            $transactionInfo->request()->payment()->amount()->currency()
+        ));
         $order->update_meta_data('placetopay_response', json_encode($payment->toArray()));
         $order->payment_complete($payment->internalReference());
 
