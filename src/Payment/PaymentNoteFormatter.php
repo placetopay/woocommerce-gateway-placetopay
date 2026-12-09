@@ -14,7 +14,7 @@ class PaymentNoteFormatter
      * @param int|string $orderId
      * @param float|string $total
      */
-    public function approved($orderId, Transaction $payment, string $status, $total): string
+    public function approved($orderId, Transaction $payment, string $status, $total, string $currency): string
     {
         $additionalData = $payment->additionalData();
         $installments = $this->installments($additionalData);
@@ -46,7 +46,12 @@ class PaymentNoteFormatter
             ],
             [
                 'key' => __('Amount: ', 'woocommerce-gateway-translations'),
-                'value' => '$' . number_format((float) $total, 0, ',', '.'),
+                'value' => $currency . ' ' . number_format(
+                    (float) $total,
+                    wc_get_price_decimals(),
+                    wc_get_price_decimal_separator(),
+                    wc_get_price_thousand_separator()
+                ),
             ],
             [
                 'key' => __('Response code: ', 'woocommerce-gateway-translations'),
