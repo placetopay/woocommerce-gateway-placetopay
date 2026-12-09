@@ -3,6 +3,7 @@
 namespace PlacetoPay\PaymentMethod;
 
 use Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry;
+use PlacetoPay\PaymentMethod\Order\PromotionTotals;
 
 if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly
@@ -78,6 +79,7 @@ class WC_Gateway_PlacetoPay
         add_action('woocommerce_checkout_process', [$gateway_instance, 'checkoutFieldProcess']);
 
         add_action('woocommerce_before_account_orders', [$this, 'notificationReturnPage']);
+        add_filter('woocommerce_get_order_item_totals', [PromotionTotals::class, 'addRows'], 10, 2);
 
         if ($gateway_full_class::validateVersionSupportBlocks()) {
             add_action('plugins_loaded', [$this, 'blocks_woocommerce_my_gateway'], 0);

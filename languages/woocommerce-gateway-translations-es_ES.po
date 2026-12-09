@@ -728,3 +728,11 @@ msgstr "18999 - Reintegro Inmobiliarias"
 
 msgid "0"
 msgstr "No devuelve impuestos"
+
+#: woocommerce/order/order-details.php
+msgid "Promotion discount:"
+msgstr "Descuento por promoción:"
+
+#: woocommerce/order/order-details.php
+msgid "Total paid:"
+msgstr "Total pagado:"
