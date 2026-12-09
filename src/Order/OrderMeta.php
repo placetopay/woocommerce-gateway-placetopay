@@ -22,6 +22,10 @@ class OrderMeta
 
     const TOTAL_PARTIAL = '_order_total_partial';
 
+    const PROMOTION_DISCOUNT = '_p2p_promotion_discount';
+
+    const PROMOTION_PAID_AMOUNT = '_p2p_promotion_paid_amount';
+
     /**
      * @return mixed
      */
@@ -51,6 +55,25 @@ class OrderMeta
         return Status::ST_PENDING === $status
             || Status::ST_OK === $status
             || empty($status);
+    }
+
+    /**
+     * Promotion amounts as WebCheckout processed them, or null when the payment had no promotion.
+     *
+     * @return array{discount: float, paid: float}|null
+     */
+    public static function promotion(WC_Order $order): ?array
+    {
+        $discount = (float) self::get($order, self::PROMOTION_DISCOUNT);
+
+        if ($discount <= 0) {
+            return null;
+        }
+
+        return [
+            'discount' => $discount,
+            'paid' => (float) self::get($order, self::PROMOTION_PAID_AMOUNT),
+        ];
     }
 
     private static function isHposAuthoritative(): bool

@@ -2,6 +2,7 @@
 
 namespace PlacetoPay\PaymentMethod\Payment;
 
+use Dnetix\Redirection\Entities\PaymentModifier;
 use Dnetix\Redirection\Entities\Status;
 use Dnetix\Redirection\Entities\Transaction;
 use Dnetix\Redirection\Message\RedirectInformation;
@@ -194,6 +195,8 @@ class PaymentResultHandler
             return;
         }
 
+        $this->storePromotion($order, $payment);
+
         $order->add_order_note($this->notes->approved($order->get_id(), $payment, $status, $totalAmount));
         $order->update_meta_data('placetopay_response', json_encode($payment->toArray()));
         $order->payment_complete($payment->internalReference());
@@ -202,6 +205,36 @@ class PaymentResultHandler
             'event' => 'order.payment_approved',
             'order_id' => $order->get_id(),
             'status' => $status,
+        ]);
+    }
+
+    /**
+     * Keeps the promotion WebCheckout applied so the buyer can see it, without recalculating any amount.
+     * Law discounts (FEDERAL_GOVERNMENT) are not promotions and are left out.
+     */
+    private function storePromotion(WC_Order $order, Transaction $payment): void
+    {
+        $discount = $payment->discount();
+        $paidAmount = $payment->amount() && $payment->amount()->from()
+            ? $payment->amount()->from()->total()
+            : null;
+
+        if (!$discount
+            || $paidAmount === null
+            || $discount->amount() <= 0
+            || $discount->type() === PaymentModifier::TYPE_FEDERAL_GOVERNMENT
+        ) {
+            return;
+        }
+
+        $order->update_meta_data(OrderMeta::PROMOTION_DISCOUNT, $discount->amount());
+        $order->update_meta_data(OrderMeta::PROMOTION_PAID_AMOUNT, $paidAmount);
+
+        $this->logger->log('Promotion discount stored', 'response', 'info', [
+            'event' => 'order.promotion_stored',
+            'order_id' => $order->get_id(),
+            'discount' => $discount->amount(),
+            'paid' => $paidAmount,
         ]);
     }
 
